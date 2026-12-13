@@ -133,6 +133,12 @@ function rememberLocale(locale: Locale) {
 		} catch {
 			// Storage can be blocked entirely.
 		}
+		return;
+	}
+	try {
+		sessionStorage.removeItem(localeStorageKey);
+	} catch {
+		// Persistent storage may work even when session storage is blocked.
 	}
 }
 

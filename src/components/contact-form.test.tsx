@@ -56,6 +56,23 @@ describe("ContactForm", () => {
 		});
 	});
 
+	it("locks the draft during delivery and retains it on malformed success", async () => {
+		const user = userEvent.setup();
+		let deliver!: (response: Response) => void;
+		const pending = new Promise<Response>((resolve) => {
+			deliver = resolve;
+		});
+		vi.stubGlobal("fetch", vi.fn().mockReturnValue(pending));
+		render(<ContactForm locale="en" accessKey="key" />);
+		await fill(user);
+		await user.click(screen.getByRole("button"));
+		const message = screen.getByLabelText<HTMLTextAreaElement>("Message");
+		expect(message.disabled).toBe(true);
+		deliver(Response.json({ success: "false" }));
+		await waitFor(() => expect(message.disabled).toBe(false));
+		expect(message.value).toBe("Hello there");
+	});
+
 	it("shows an error when the service rejects or the network fails", async () => {
 		const user = userEvent.setup();
 		vi.stubGlobal("fetch", reply(false, false));

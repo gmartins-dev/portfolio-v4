@@ -1,5 +1,12 @@
 import { spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { createHash, randomBytes } from "node:crypto";
+import {
+	copyFileSync,
+	mkdirSync,
+	mkdtempSync,
+	rmSync,
+	writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -119,12 +126,62 @@ describe("scripts/check-dist.mjs", () => {
 		expect(result.stderr).toContain("sitemap.xml: missing /about");
 	});
 
+	it.each([
+		['<source srcSet="/small.webp 1x, /large.webp 2x">', "/large.webp"],
+		['<img srcset="/missing.webp 400w">', "/missing.webp"],
+		['<link imageSrcSet="/preload.webp 1x">', "/preload.webp"],
+		['<a href="/assets">', "/assets"],
+		['<a href="#gone">', "#gone"],
+		['<a href="/projects#gone">', "/projects#gone"],
+	])("rejects a broken reference in %s", (tag, ref) => {
+		write("about.html", page("en", "/about") + tag);
+		const result = run();
+		expect(result.status).toBe(1);
+		expect(result.stderr).toContain(ref);
+	});
+
+	it("checks bundled copy without disclosing a denied word", () => {
+		const word = "syntheticfixture";
+		write("assets/entry.js", JSON.stringify(word));
+		write(
+			"scripts/denylist.json",
+			JSON.stringify({
+				sha256: [createHash("sha256").update(word).digest("hex")],
+			}),
+		);
+		for (const path of [
+			"scripts/check-dist.mjs",
+			"scripts/denylist.mjs",
+			"vercel.json",
+		])
+			copyFileSync(path, join(dist, path));
+		const result = spawnSync(
+			process.execPath,
+			[join(dist, "scripts/check-dist.mjs"), dist],
+			{ encoding: "utf8" },
+		);
+		expect(result.status).toBe(1);
+		expect(result.stderr).toContain("JavaScript contains a denied term");
+		expect(result.stderr).not.toContain(word);
+	});
+
+	it("counts each script once per page including module preloads", () => {
+		const html =
+			page("en", "/about") +
+			'<link rel="modulepreload" href="/assets/entry.js">';
+		write("assets/entry.js", randomBytes(90 * 1024).toString("base64"));
+		write("about.html", html);
+		expect(run().status).toBe(0);
+		write("assets/extra.js", randomBytes(90 * 1024).toString("base64"));
+		write(
+			"about.html",
+			`${html}<link rel="modulepreload" href="/assets/extra.js">`,
+		);
+		expect(run().stderr).toMatch(/about: .* gzipped JavaScript, budget 150 kB/);
+	});
+
 	it("fails when a script exceeds the JavaScript budget", () => {
-		// Random printable text compresses to about 80%: 200 kB stays over 150 kB.
-		const noise = Array.from({ length: 200 * 1024 }, () =>
-			String.fromCharCode(33 + Math.floor(Math.random() * 90)),
-		).join("");
-		write("assets/entry.js", `//${noise}`);
+		write("assets/entry.js", randomBytes(160 * 1024).toString("base64"));
 		const result = run();
 		expect(result.status).toBe(1);
 		expect(result.stderr).toMatch(/assets\/entry\.js: .* budget 150 kB/);

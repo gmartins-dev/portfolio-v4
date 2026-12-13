@@ -1,5 +1,20 @@
 import { expect, test } from "@playwright/test";
 
+test.describe("without JavaScript", () => {
+	test.use({ javaScriptEnabled: false });
+
+	test("keeps private fields inactive and offers email", async ({ page }) => {
+		await page.goto("/contact");
+		await expect(page.locator('main a[href^="mailto:"]')).toBeVisible();
+		const form = page.locator("form");
+		test.skip(!(await form.count()), "no Web3Forms access key in this build");
+		await expect(form).toHaveAttribute("method", "post");
+		await expect(
+			form.locator("input:visible:enabled, textarea:enabled, button:enabled"),
+		).toHaveCount(0);
+	});
+});
+
 test("sends the contact form without CSP violations", async ({ page }) => {
 	const violations: string[] = [];
 	page.on("console", (message) => {

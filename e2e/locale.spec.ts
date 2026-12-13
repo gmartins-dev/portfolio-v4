@@ -21,6 +21,7 @@ test.describe("browser prefers Portuguese", () => {
 		page,
 	}) => {
 		await page.goto("/pt-br");
+		await page.evaluate(() => sessionStorage.setItem("locale", "pt-BR"));
 		const toggle = page.getByRole("banner").locator("a[hreflang='en']:visible");
 		await expect(toggle).toHaveCount(1);
 		await toggle.click();

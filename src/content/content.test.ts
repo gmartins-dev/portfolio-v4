@@ -53,17 +53,15 @@ describe("content", () => {
 	});
 
 	it("has the same number of paragraphs and bullets in both languages", () => {
-		const mismatched = strings(content)
-			.map(([path]) => path.replace(/\[\d+\]$/, ""))
-			.filter((path) => path.endsWith(".en"))
-			.filter((path, i, all) => all.indexOf(path) === i)
-			.filter((path) => {
-				const count = (suffix: string) =>
-					strings(content).filter(([p]) => p.replace(/\[\d+\]$/, "") === suffix)
-						.length;
-				return count(path) !== count(path.replace(/\.en$/, ".pt-BR"));
-			});
-		expect(mismatched).toEqual([]);
+		const counts = new Map<string, number>();
+		for (const [path] of strings(content)) {
+			const key = path.replace(/\[\d+\]$/, "");
+			counts.set(key, (counts.get(key) ?? 0) + 1);
+		}
+		for (const [key, count] of counts) {
+			if (key.endsWith(".en"))
+				expect(counts.get(key.replace(/\.en$/, ".pt-BR")), key).toBe(count);
+		}
 	});
 
 	it("lists experience newest first", () => {

@@ -14,7 +14,7 @@ them pass. Run the same commands locally before you push:
 | --- | --- |
 | `pnpm check` | TypeScript, Biome, and unit and component tests (content rules, SEO helpers, CSP) |
 | `pnpm build` | Typecheck, client and SSR builds, prerender; fails on invalid content |
-| `pnpm check:dist` | Internal links, canonicals, hreflang, sitemap, `llms.txt` and `llms-full.txt` links, and the 150 kB gzipped JavaScript budget |
+| `pnpm check:dist` | Internal links and anchors, responsive images, canonicals, hreflang, sitemap, text export links, denied terms in pages, text exports and browser JavaScript, and the 150 kB gzip budget for each script and each page’s scripts and module preloads |
 | `pnpm test:e2e` | Playwright on desktop and mobile: hydration and CSP errors, journeys, focus, 320px reflow, axe WCAG 2.2 AA |
 | `pnpm audit --prod --audit-level high` | Known vulnerabilities in runtime dependencies |
 
