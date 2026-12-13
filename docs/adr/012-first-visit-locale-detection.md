@@ -43,7 +43,9 @@ extension, for a flash it only partly removes. Option 1 was the status quo.
   `x-default` still points at `/`, and crawlers do not run the preference.
 - Other pages carry no copy of the script and no extra CSP hash.
 - The choice is written to `localStorage`, or to `sessionStorage` when that
-  is blocked, so it lasts at least for the tab.
+  is blocked, so it lasts at least for the tab. The tab choice takes priority
+  over an older readable value until the next successful persistent write
+  clears the fallback.
 - A visitor with JavaScript disabled, or with all storage blocked, still reaches
   both languages through the toggle; blocked storage only loses the memory of
   the choice.

@@ -41,20 +41,20 @@ test.describe("manual WCAG checks, automated @a11y", () => {
 		});
 	}
 
-	test("every keyboard focus stop shows an outline (2.4.7)", async ({
-		page,
-		isMobile,
-	}) => {
-		test.skip(isMobile, "keyboard journey");
-		for (const path of [
-			"/",
-			"/cases",
-			"/about",
-			"/cases/sdd-agentic-flow",
-			"/pt-br",
-			"/pt-br/cases/priorize-me",
-			"/does-not-exist",
-		]) {
+	for (const path of [
+		"/",
+		"/cases",
+		"/about",
+		"/cases/sdd-agentic-flow",
+		"/pt-br",
+		"/pt-br/cases/priorize-me",
+		"/does-not-exist",
+	]) {
+		test(`${path} shows an outline at every keyboard focus stop (2.4.7)`, async ({
+			page,
+			isMobile,
+		}) => {
+			test.skip(isMobile, "keyboard journey");
 			await page.goto(path);
 			const missing: string[] = [];
 			for (let stop = 0; stop < 40; stop++) {
@@ -74,8 +74,8 @@ test.describe("manual WCAG checks, automated @a11y", () => {
 				if (!focused.visible) missing.push(`${path}: ${focused.name}`);
 			}
 			expect(missing).toEqual([]);
-		}
-	});
+		});
+	}
 });
 
 test("heading levels never skip on any page (1.3.1)", async ({ page }) => {

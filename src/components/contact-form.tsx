@@ -1,11 +1,11 @@
-import { type FormEvent, useState } from "react";
+import { type FormEvent, useEffect, useState } from "react";
 import { copy, t } from "../content/copy";
 import type { Locale } from "../i18n";
 import { buttonVariants } from "./ui/button";
 
 const endpoint = "https://api.web3forms.com/submit";
 
-type Status = "idle" | "sending" | "success" | "error" | "invalid";
+type Status = "loading" | "idle" | "sending" | "success" | "error" | "invalid";
 
 const fieldClass =
 	"mt-2 block w-full rounded-lg border border-input bg-input/30 px-3 py-2 text-base forced-colors:border-[CanvasText]";
@@ -22,12 +22,16 @@ export function ContactForm({
 	accessKey?: string;
 }) {
 	const page = copy.contactPage;
-	const [status, setStatus] = useState<Status>("idle");
+	const [status, setStatus] = useState<Status>("loading");
+	// The static form must stay inactive until React handles submission.
+	useEffect(() => setStatus("idle"), []);
+	const disabled = status === "loading" || status === "sending";
 
 	if (!accessKey) return null;
 
 	async function onSubmit(event: FormEvent<HTMLFormElement>) {
 		event.preventDefault();
+		if (disabled) return;
 		const form = event.currentTarget;
 		const data = new FormData(form);
 		// `required` accepts whitespace-only values; treat those as empty too.
@@ -69,7 +73,7 @@ export function ContactForm({
 				}),
 			});
 			const result = (await response.json()) as { success?: boolean };
-			if (response.ok && result.success) {
+			if (response.ok && result.success === true) {
 				form.reset();
 				setStatus("success");
 			} else {
@@ -92,7 +96,12 @@ export function ContactForm({
 						: null;
 
 	return (
-		<form onSubmit={onSubmit} noValidate className="mt-10 grid max-w-xl gap-6">
+		<form
+			method="post"
+			onSubmit={onSubmit}
+			noValidate
+			className="mt-10 grid max-w-xl gap-6"
+		>
 			<div>
 				<label htmlFor="contact-name">{t(page.name, locale)}</label>
 				<input
@@ -102,6 +111,7 @@ export function ContactForm({
 					autoComplete="name"
 					required
 					maxLength={120}
+					disabled={disabled}
 					className={fieldClass}
 				/>
 			</div>
@@ -114,6 +124,7 @@ export function ContactForm({
 					autoComplete="email"
 					required
 					maxLength={200}
+					disabled={disabled}
 					className={fieldClass}
 				/>
 			</div>
@@ -124,6 +135,7 @@ export function ContactForm({
 					name="subject"
 					type="text"
 					maxLength={200}
+					disabled={disabled}
 					className={fieldClass}
 				/>
 			</div>
@@ -135,6 +147,7 @@ export function ContactForm({
 					rows={6}
 					required
 					maxLength={5000}
+					disabled={disabled}
 					className={fieldClass}
 				/>
 			</div>
@@ -150,7 +163,7 @@ export function ContactForm({
 			<div className="flex flex-wrap items-center gap-4">
 				<button
 					type="submit"
-					disabled={status === "sending"}
+					disabled={disabled}
 					className={buttonVariants({
 						variant: "brand",
 						className: "disabled:opacity-60 print:hidden",

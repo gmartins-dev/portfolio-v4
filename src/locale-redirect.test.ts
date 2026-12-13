@@ -97,6 +97,10 @@ describe("localeRedirectScript", () => {
 		);
 	});
 
+	it("honors a tab choice when an older local value is still readable", () => {
+		expect(run({ saved: "pt-BR", session: "en" })).toBeUndefined();
+	});
+
 	it("falls back to sessionStorage when localStorage is blocked", () => {
 		expect(
 			run({ languages: ["pt-BR"], storageThrows: true, session: "en" }),
